@@ -49,7 +49,7 @@ input, textarea, select { width: 100%; padding: 6px 8px; border: 1px solid var(-
 .tema-moderno { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; font-family: system-ui, sans-serif; }
 .tema-moderno .coluna-lateral { background: var(--cor); color: #fff; padding: 16px; border-radius: 6px; }
 .tema-moderno .coluna-lateral h3 { color: var(--destaque); }
-.tema-moderno .coluna-lateral .sub { color: var(--borda); }
+#preview.tema-moderno .coluna-lateral .sub { color: var(--borda); }
 .tema-moderno h2 { color: var(--cor); }
 .tema-moderno .coluna-lateral h2 { color: #fff; }
 
