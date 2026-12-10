@@ -4,7 +4,7 @@
 - **Estudante:** Lucas Carneiro Schuindt
 - **Turma:** 2B
 - **Chave Única:** `E26-2B-E79C-960E-3AF1-2CE1`
-- **URL_CLOUDFLARE:** `https://e26-2b-e79c-960e-3af1-2ce1.pages.dev` *(Atualize com a URL pública real do seu deploy na Cloudflare antes de abrir o Pull Request)*
+- **URL_CLOUDFLARE:** `https://e26-2b-e79c-960e-3af1-2ce1.pages.dev`
 
 ---
 
@@ -16,6 +16,34 @@ O diferencial do projeto no frontend é um motor de visualização em tempo real
 
 ---
 
+## O que foi implementado
+
+- Login com Discord (OAuth2, scope `identify`), com `state` anti-CSRF e sessão em cookie assinado (HMAC-SHA256).
+- Editor com formulários para dados pessoais, experiências, formação, projetos, habilidades e links.
+- Pré-visualização em tempo real e três temas: Clássico, Moderno (2 colunas) e Minimalista.
+- Rota pública `/?user=<id do Discord>` que renderiza o currículo lendo a API, sem login.
+- Exportação em PDF pelo navegador, com `@media print`.
+- Banco Cloudflare D1 (migrations `0001` e `0002`) e validação de todos os dados no servidor.
+
+## Rotas da API
+
+| Rota | Método | Função |
+|---|---|---|
+| `/api/me` | GET | Diz quem está logado |
+| `/api/auth/discord` | GET | Inicia o login com o Discord |
+| `/api/auth/discord/callback` | GET | Conclui o login e cria a sessão |
+| `/api/auth/logout` | POST | Encerra a sessão |
+| `/api/curriculo` | GET | Currículo do usuário logado |
+| `/api/curriculo?user=<id>` | GET | Currículo público de um usuário |
+| `/api/curriculo` | PUT | Salva o currículo do usuário logado |
+| `/api/status` | GET | Diagnóstico (D1 e segredos configurados) |
+
+## Testes
+
+Dentro desta pasta: `node --test tests/backend.test.mjs` (14 testes do backend com um D1 simulado). Na raiz do repositório: `node validar-local.mjs E26-2B-E79C-960E-3AF1-2CE1`.
+
+---
+
 ## Como Publicar esta Subpasta no Cloudflare Pages + D1 + Discord OAuth2
 
 1. No painel da Cloudflare (**Workers & Pages** → **Create** → **Pages** → **Connect to Git**), selecione o seu fork do repositório `Avalia2026-2`.
@@ -23,28 +51,14 @@ O diferencial do projeto no frontend é um motor de visualização em tempo real
    - **Root directory (Diretório raiz):** `E26-2B-E79C-960E-3AF1-2CE1`
    - **Build command:** *(deixe em branco — HTML/CSS/JS puro)*
    - **Build output directory:** `public`
-3. Crie o banco de dados D1 e aplique a migração inicial (no terminal do laboratório usando Scoop):
-   ```powershell
+3. Crie o banco de dados D1 e aplique as migrations (no terminal Linux):
+   ```bash
    cd E26-2B-E79C-960E-3AF1-2CE1
-   npx.cmd wrangler d1 create db-e26-2b-e79c-960e-3af1-2ce1
+   npx wrangler d1 create db-e26-2b-e79c-960e-3af1-2ce1
    # Copie o database_id gerado para o arquivo wrangler.jsonc e execute:
-   npx.cmd wrangler d1 migrations apply DB --remote
+   npx wrangler d1 migrations apply DB --remote
    ```
-4. **Vincule o Banco D1 ao seu Cloudflare Pages (Obrigatório para ativar env.DB):**
-   - No painel da Cloudflare: acesse seu projeto Pages → **Settings** → **Functions** → **D1 database bindings**.
-   - Clique em **Add binding**:
-     - **Variable name:** `DB`
-     - **D1 database:** selecione o banco que você criou (`db-e26-2b-e79c-960e-3af1-2ce1`).
-5. **Configuração do Discord OAuth2 (Obrigatório para autenticação real):**
-   - Acesse o **Discord Developer Portal** (https://discord.com/developers/applications) e crie uma nova Application.
-   - Na aba **OAuth2**:
-     - Copie o **Client ID** e gere o **Client Secret**.
-     - Em **Redirects**, adicione a URL exata do deploy:
-       `https://e26-2b-e79c-960e-3af1-2ce1.pages.dev/api/auth/discord/callback`
-   - No painel do seu projeto no Cloudflare Pages:
-     - Acesse **Settings** → **Environment variables**.
-     - Adicione as variáveis de ambiente:
-       - `DISCORD_CLIENT_ID`
-       - `DISCORD_CLIENT_SECRET`
-6. Atualize o campo **URL_CLOUDFLARE** no topo deste `README.md` com o endereço público gerado pela Cloudflare.
-7. Na raiz do repositório, execute `node validar-local.mjs E26-2B-E79C-960E-3AF1-2CE1` para validar todos os critérios antes de fazer o commit e abrir o Pull Request.
+4. Vincule o banco D1 ao projeto Pages: **Settings** → **Functions** → **D1 database bindings** → **Add binding** com **Variable name** `DB` e o banco criado.
+5. Configure o Discord OAuth2: no **Discord Developer Portal**, crie uma Application, copie o **Client ID**, gere o **Client Secret** e, em **Redirects**, adicione `https://e26-2b-e79c-960e-3af1-2ce1.pages.dev/api/auth/discord/callback`.
+6. No projeto Pages, em **Settings** → **Variables and secrets**, crie estes três **Secrets**: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` e `SESSION_SECRET` (um texto aleatório longo, por exemplo gerado com `openssl rand -base64 32`). Faça um novo deploy depois de criar.
+7. Na raiz do repositório, execute `node validar-local.mjs E26-2B-E79C-960E-3AF1-2CE1` antes de fazer o commit e abrir o Pull Request.
